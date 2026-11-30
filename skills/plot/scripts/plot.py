@@ -51,6 +51,9 @@ _SKILL_VERSION = "2.0.11"
 MAX_PANELS = 100
 LARGE_HTML_MB = 50
 
+# A picture input is a logo: at most this fraction of the plot area wide and high.
+LOGO_MAX_WIDTH, LOGO_MAX_HEIGHT = 0.3, 0.2
+
 _NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
@@ -236,7 +239,34 @@ def plot(input, output, spec, const, dpi, recipe, dump_spec, **kwargs):
         for name, value in datasets.items()
     }
     sources["const"] = consts
-    resolved, _ = resolve(figure, sources)
+    resolved, found = resolve(figure, sources)
+    # A picture is a logo beside data drawn from a Zarr, never the figure itself.
+    pictures = {name for name, value in datasets.items() if isinstance(value, Picture)}
+    zarrs = {name for name, value in datasets.items() if hasattr(value, "data_vars")}
+    logos = [path for path, ref in found.items() if ref[1:] in pictures]
+    for path in logos:
+        image = resolved["layout"]["images"][int(re.search(r"\[(\d+)\]", path)[1])]
+        if image.get("xref", "paper") != "paper" or image.get("yref", "paper") != "paper":
+            raise UsageError(
+                f"{path}: a logo is placed on the page, with xref: 'paper' and yref: 'paper'"
+            )
+        sizex, sizey = image.get("sizex"), image.get("sizey")
+        if not (
+            isinstance(sizex, (int, float))
+            and isinstance(sizey, (int, float))
+            and 0 < sizex <= LOGO_MAX_WIDTH
+            and 0 < sizey <= LOGO_MAX_HEIGHT
+        ):
+            raise UsageError(
+                f"{path}: a logo is at most sizex {LOGO_MAX_WIDTH} and sizey {LOGO_MAX_HEIGHT} "
+                f"of the plot area; got sizex {sizex}, sizey {sizey}"
+            )
+    if logos and not any(
+        path.startswith("data[") and ref[1:].split(".")[0] in zarrs for path, ref in found.items()
+    ):
+        raise UsageError(
+            "a figure with a logo also draws data from a Zarr input ('@NAME.var' in a trace)"
+        )
     fig = validate(resolved)
     n_panels = len(list(fig.select_xaxes()))
     stills = [p for p in outputs if Path(p).suffix.lower() not in (".html", ".htm", ".gif")]

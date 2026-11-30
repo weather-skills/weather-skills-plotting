@@ -336,24 +336,34 @@ def test_html_pdf_svg_outputs(tmp_path, plot_fn, capsys):
     assert len(hashes) == 3 and hashes[1] == hashes[2]
 
 
-def test_picture_input_is_an_image_source(tmp_path, plot_fn, capsys):
+def test_picture_input_is_a_logo(tmp_path, plot_fn, capsys):
     from PIL import Image
 
     grid = write_zarr(make_gridded(n_time=1), tmp_path / "grid.zarr")
     Image.new("RGB", (40, 20), "red").save(tmp_path / "Logo.JPG")
     heatmap = "{type: 'heatmap', x: '@G.lon', y: '@G.lat', z: '@G.precip.isel(time=0)'}"
-    spec = (
-        f"{{data: [{heatmap}], layout: {{images: [{{source: '@LOGO', "
-        "sizex: std.extVar('inputs').LOGO.width / 100, sizey: 0.2, x: 0, y: 1, xref: 'paper', yref: 'paper'}]}}"
-    )
+
+    def logo(sizex, sizey):
+        return f"{{source: '@LOGO', xref: 'paper', yref: 'paper', sizex: {sizex}, sizey: {sizey}}}"
+
     out = tmp_path / "m.html"
     argv = ["-i", f"{grid}=G", "-i", f"{tmp_path / 'Logo.JPG'}=LOGO", "--spec"]
-    run_skill(plot_fn, *argv, spec, "-o", str(out))
+    size = "std.extVar('inputs').LOGO.width / 200"
+    run_skill(
+        plot_fn,
+        *argv,
+        f"{{data: [{heatmap}], layout: {{images: [{logo(size, 0.1)}]}}}}",
+        "-o",
+        str(out),
+    )
     # Plotly writes "/" as \u002f inside the page's JSON.
     assert "data:image\\u002fjpeg;base64," in out.read_text()
     for bad, match in [
-        (f"{{data: [{heatmap}, {{type: 'scatter', x: '@LOGO', y: '@G.lat'}}]}}", "only an image's"),
+        (f"{{data: [{heatmap}, {{type: 'scatter', x: '@LOGO', y: '@G.lat'}}]}}", "is a logo, only"),
+        (f"{{data: [{heatmap}, {{type: 'image', source: '@LOGO'}}]}}", "is a logo, only"),
         ("{layout: {images: [{source: '@LOGO.width'}]}}", "used whole"),
+        (f"{{data: [{heatmap}], layout: {{images: [{logo(1, 1)}]}}}}", "a logo is at most"),
+        (f"{{layout: {{images: [{logo(0.2, 0.1)}]}}}}", "also draws data from a Zarr"),
     ]:
         with pytest.raises(SystemExit):
             run_skill(plot_fn, *argv, bad, "-o", str(tmp_path / "x.png"))
