@@ -112,7 +112,7 @@ def parse_const(value):
     type=parse_input,
     action="append",
     help="An input as PATH=NAME: a Zarr, a GeoJSON (.geojson / .json) of outlines, or a PNG / JPG "
-    "picture for an image's source. Repeat. The spec refers to it as '@NAME…'; its metadata is "
+    "logo for layout.images. Repeat. The spec refers to it as '@NAME…'; its metadata is "
     "std.extVar('inputs').NAME.",
 )
 @weather_skill.argument(
