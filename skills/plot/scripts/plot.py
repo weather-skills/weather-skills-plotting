@@ -52,7 +52,7 @@ MAX_PANELS = 100
 LARGE_HTML_MB = 50
 
 # A picture input is a logo: at most this fraction of the plot area wide and high.
-LOGO_MAX_WIDTH, LOGO_MAX_HEIGHT = 0.3, 0.2
+LOGO_MAX_WIDTH, LOGO_MAX_HEIGHT = 0.5, 0.2
 
 _NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
