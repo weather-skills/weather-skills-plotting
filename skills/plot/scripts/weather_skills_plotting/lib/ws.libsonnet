@@ -27,10 +27,11 @@ local lonTicks(bbox) =
     ],
   };
 
-// The bbox, after checking it is {n, w, s, e} numbers.
+// The bbox, after checking it is {n, w, s, e} numbers with n above s.
 local checked(bbox) =
-  assert std.isObject(bbox) && std.all([std.isNumber(std.get(bbox, k)) for k in ['n', 'w', 's', 'e']])
-         : 'bbox must be {n: , w: , s: , e: } numbers in degrees, not %s' % [std.manifestJsonMinified(bbox)];
+  assert std.isObject(bbox) && std.all([std.isNumber(std.get(bbox, k)) for k in ['n', 'w', 's', 'e']]) && bbox.n > bbox.s
+         : 'bbox must be {n, w, s, e} numbers in degrees with n > s, e.g. {n: 17, w: -17.75, s: 12, e: -11}, not %s'
+           % [std.manifestJsonMinified(bbox)];
   bbox;
 
 local months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
