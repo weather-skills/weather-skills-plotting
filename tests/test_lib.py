@@ -266,5 +266,7 @@ def test_unknown_parameter_lists_the_called_functions_parameters():
     ],
 )
 def test_a_bbox_not_n_w_s_e_numbers_says_so(fn, bbox):
-    with pytest.raises(RuntimeError, match=r"bbox must be \{n, w, s, e\} numbers in degrees with n > s"):
+    with pytest.raises(
+        RuntimeError, match=r"bbox must be \{n, w, s, e\} numbers in degrees with n > s"
+    ):
         ev(fn % bbox)
