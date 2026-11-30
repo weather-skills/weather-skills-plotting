@@ -21,15 +21,17 @@
 """Draw weather-skills Zarrs with a Jsonnet spec that evaluates to a Plotly figure."""
 
 import argparse
+import base64
 import json
 import re
 import sys
 from pathlib import Path
 
+from PIL import Image
 from weather_skills_core import UsageError, weather_skill
 from weather_skills_core.units import dequantify_dataset
 
-from weather_skills_plotting.bind import GeoLines, resolve
+from weather_skills_plotting.bind import GeoLines, Picture, resolve
 from weather_skills_plotting.export import OUTPUT_SUFFIXES, export, key_hint, validate
 from weather_skills_plotting.geo import load_geojson
 from weather_skills_plotting.lint import MARK_POINTS, UnboundDataError, check_bindings
@@ -53,7 +55,7 @@ _NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
 class InputArg:
-    """``-i PATH=NAME``. The decorator opens a Zarr (``.ds``); a GeoJSON is read here."""
+    """``-i PATH=NAME``. The decorator opens a Zarr (``.ds``); a GeoJSON or picture is read here."""
 
     def __init__(self, path: str, name: str):
         self.path, self.name, self.ds = path, name, None
@@ -61,8 +63,11 @@ class InputArg:
     def is_geojson(self) -> bool:
         return Path(self.path).suffix.lower() in (".geojson", ".json")
 
+    def is_picture(self) -> bool:
+        return Path(self.path).suffix.lower() in (".png", ".jpg", ".jpeg")
+
     def zarr_paths(self):
-        return [] if self.is_geojson() else [Path(self.path)]
+        return [] if self.is_geojson() or self.is_picture() else [Path(self.path)]
 
     def __str__(self):
         return f"{self.path}={self.name}"
@@ -81,11 +86,9 @@ def parse_input(value):
             f"-i NAME {name!r} is built in ('NE' is Natural Earth, 'GB' the geoBoundaries "
             "admin lines, 'const' the --const values)"
         )
-    if Path(path).suffix.lower() in (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".pdf"):
+    if Path(path).suffix.lower() in (".gif", ".webp", ".svg", ".pdf"):
         raise argparse.ArgumentTypeError(
-            f"-i {path}: a picture can't be placed in a figure; inputs are Zarr stores and "
-            "GeoJSON outlines, drawn from their data. A report-dashboard page shows a picture "
-            "beside a figure"
+            f"-i {path}: a picture input is a PNG or JPG file; convert it to PNG first"
         )
     return InputArg(path, name)
 
@@ -105,8 +108,9 @@ def parse_const(value):
     dest="input",
     type=parse_input,
     action="append",
-    help="An input as PATH=NAME: a Zarr, or a GeoJSON (.geojson / .json) of outlines. Repeat. "
-    "The spec refers to it as '@NAME…'; its metadata is std.extVar('inputs').NAME.",
+    help="An input as PATH=NAME: a Zarr, a GeoJSON (.geojson / .json) of outlines, or a PNG / JPG "
+    "picture for an image's source. Repeat. The spec refers to it as '@NAME…'; its metadata is "
+    "std.extVar('inputs').NAME.",
 )
 @weather_skill.argument(
     "--spec",
@@ -164,6 +168,14 @@ def plot(input, output, spec, const, dpi, recipe, dump_spec, **kwargs):
             if not Path(x.path).is_file():
                 raise UsageError(f"input not found: {x.path}")
             datasets[x.name] = load_geojson(x.path)
+        elif x.is_picture():
+            if not Path(x.path).is_file():
+                raise UsageError(f"input not found: {x.path}")
+            with Image.open(x.path) as img:
+                width, height = img.size
+            kind = "png" if Path(x.path).suffix.lower() == ".png" else "jpeg"
+            data = base64.b64encode(Path(x.path).read_bytes()).decode()
+            datasets[x.name] = Picture(f"data:image/{kind};base64,{data}", width, height)
         else:
             # Plain arrays, with units in CF form (g kg-1, mm day-1).
             datasets[x.name] = dequantify_dataset(x.ds)
@@ -202,10 +214,7 @@ def plot(input, output, spec, const, dpi, recipe, dump_spec, **kwargs):
                 kind, key = unknown.group(1).split(".")[-1], path.rsplit(".", 1)[-1]
                 message = f"a {kind} has no property {key!r}.{key_hint(kind, key)}"
             if re.search(r"(images|data)\[\d+\]\.source$", path):
-                message += (
-                    "; a picture (PNG, JPG) can't be placed in a figure (a report-dashboard "
-                    "page shows one beside it)"
-                )
+                message += "; a PNG or JPG picture is an input: -i logo.png=LOGO, then '@LOGO'"
             unbound = unbound or "@binding" in message
             lines.append(f"  {path}: {message}")
         # How data gets in, only when a value is missing its @ binding.
