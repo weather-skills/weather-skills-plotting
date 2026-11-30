@@ -253,3 +253,10 @@ def test_unknown_parameter_lists_the_called_functions_parameters():
     ) as err:
         evaluate(SpecArg(spec), {}, {})
     assert "ws.basemap" not in str(err.value)
+
+
+@pytest.mark.parametrize("fn", ["ws.grid(%s, 1, 2)", "ws.basemap(%s)"])
+@pytest.mark.parametrize("bbox", ["[17, -17.75, 12, -11]", "{north: 17, west: -17.75, south: 12, east: -11}"])
+def test_a_bbox_not_n_w_s_e_numbers_says_so(fn, bbox):
+    with pytest.raises(RuntimeError, match=r"bbox must be \{n: , w: , s: , e: \} numbers in degrees"):
+        ev(fn % bbox)

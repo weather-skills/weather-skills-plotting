@@ -27,6 +27,12 @@ local lonTicks(bbox) =
     ],
   };
 
+// The bbox, after checking it is {n, w, s, e} numbers.
+local checked(bbox) =
+  assert std.isObject(bbox) && std.all([std.isNumber(std.get(bbox, k)) for k in ['n', 'w', 's', 'e']])
+         : 'bbox must be {n: , w: , s: , e: } numbers in degrees, not %s' % [std.manifestJsonMinified(bbox)];
+  bbox;
+
 local months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // Natural Earth scale for a map span, and whether provinces / counties are readable.
@@ -68,7 +74,8 @@ local basemapStyles = {
   // runs between the outermost cell centres, so without a pad the edge cells are cut
   // in half; ws.map, ws.grid and ws.basemap pad by 3% unless given pad=0.
   // A box with w > e crosses the dateline; its east edge is taken past 180° (170 to 200).
-  pad(bbox, frac=0.03):: {
+  pad(box, frac=0.03):: {
+    local bbox = checked(box),
     local east = if bbox.w > bbox.e then bbox.e + 360 else bbox.e,
     local d = frac * std.max(east - bbox.w, bbox.n - bbox.s),
     n: bbox.n + d, s: bbox.s - d, w: bbox.w - d, e: east + d,
@@ -164,7 +171,7 @@ local basemapStyles = {
   basemap(box, i=0, coastline=true, borders=true, disputed=true, lakes=true, rivers=true,
           admin='auto', style={}, pad=0.03, view=null)::
     local bbox = $.pad(box, pad);
-    local level = if admin == 'auto' then (if std.max(box.e - box.w, box.n - box.s) <= 20 then 1 else false)
+    local level = if admin == 'auto' then (if std.max(checked(box).e - box.w, box.n - box.s) <= 20 then 1 else false)
                   else admin;
     assert std.member([false, 1, 2], level) : "admin is 1, 2, false or 'auto', not %s" % [admin];
     local on = {
