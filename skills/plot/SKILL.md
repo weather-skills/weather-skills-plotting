@@ -5,7 +5,7 @@ license: MIT
 compatibility: Requires Python 3.12 and uv. PNG, JPG, PDF, SVG and GIF export needs Chrome (installed, or `plotly_get_chrome -y`). Self-contained; the plotting library ships in scripts/.
 allowed-tools: Bash(uv run ${CLAUDE_SKILL_DIR}/scripts/plot.py *)
 metadata:
-  version: "2.0.10"
+  version: "2.0.11"
   catalog-group: figure
 ---
 
@@ -61,7 +61,7 @@ Start from a recipe. `--recipe` lists them, `--recipe NAME` prints one to copy a
 | `mslp.jsonnet` | Labelled isobars every 4 hPa with H / L and central pressure from local-extrema |
 
 ### Arguments
-- `-i`, `--input` — `PATH=NAME`, repeat. A Zarr, or a GeoJSON (`.geojson` / `.json`) of outlines. `NAME` is a letter or `_`, then letters, digits and `_` (`OBS`, `fc_week1`); it is how the spec refers to the file. Readable legend text goes in a trace's `"name"`, not here.
+- `-i`, `--input` — `PATH=NAME`, repeat. A Zarr, or a GeoJSON (`.geojson` / `.json`) of outlines. `NAME` is a letter or `_`, then letters, digits and `_` (`OBS`, `fc_week1`); it is how the spec refers to the file. Readable legend text goes in a trace's `"name"`, not here. A picture (PNG, JPG, an earlier map or a screenshot) can't be an input or be placed in a figure: draw from the Zarr it was made from, or show the picture beside the figure as `<img>` in a report-dashboard page.
 - `--spec` — a `.jsonnet` / `.json` file, a recipe name (`map`), or the Jsonnet text itself.
 - `--recipe [NAME]` — list the recipes, or print one's Jsonnet; draws nothing.
 - `--const NAME=VALUE` — a constant: `'@const.NAME'` in a trace's data (a reference point) or a shape or annotation position that changes from run to run (`--const el_nino=0.5`, a date); `std.extVar('const').NAME` in text, such as a title. Numbers or text; repeat.

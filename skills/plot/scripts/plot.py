@@ -42,7 +42,7 @@ from weather_skills_plotting.render import (
 )
 
 # Auto-populated by the version-bump CI workflow. Do not edit manually.
-_SKILL_VERSION = "2.0.10"
+_SKILL_VERSION = "2.0.11"
 
 # A still image with more panels than this is refused: Chrome takes ~7 s to render
 # 200 small maps and never finishes 1,826. Frames have no limit.
@@ -80,6 +80,12 @@ def parse_input(value):
         raise argparse.ArgumentTypeError(
             f"-i NAME {name!r} is built in ('NE' is Natural Earth, 'GB' the geoBoundaries "
             "admin lines, 'const' the --const values)"
+        )
+    if Path(path).suffix.lower() in (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".pdf"):
+        raise argparse.ArgumentTypeError(
+            f"-i {path}: a picture can't be placed in a figure; inputs are Zarr stores and "
+            "GeoJSON outlines, drawn from their data. A report-dashboard page shows a picture "
+            "beside a figure"
         )
     return InputArg(path, name)
 
@@ -195,6 +201,11 @@ def plot(input, output, spec, const, dpi, recipe, dump_spec, **kwargs):
                 # A key Plotly doesn't have: say what to do instead.
                 kind, key = unknown.group(1).split(".")[-1], path.rsplit(".", 1)[-1]
                 message = f"a {kind} has no property {key!r}.{key_hint(kind, key)}"
+            if re.search(r"(images|data)\[\d+\]\.source$", path):
+                message += (
+                    "; a picture (PNG, JPG) can't be placed in a figure (a report-dashboard "
+                    "page shows one beside it)"
+                )
             unbound = unbound or "@binding" in message
             lines.append(f"  {path}: {message}")
         # How data gets in, only when a value is missing its @ binding.

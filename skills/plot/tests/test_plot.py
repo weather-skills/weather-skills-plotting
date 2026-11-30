@@ -382,6 +382,7 @@ def test_gif_needs_frames(tmp_path, plot_fn, capsys):
         (["-i", "x.zarr=IMERG Final"], "-i expects PATH=NAME"),
         (["-i", "x.zarr=NE"], "is built in"),
         (["-i", "x.zarr=GB"], "is built in"),
+        (["-i", "Screenshot.JPG=MAP"], "a picture can't be placed in a figure"),
     ],
 )
 def test_bad_input_name(plot_fn, capsys, argv, match):
@@ -406,6 +407,10 @@ def test_bad_input_name(plot_fn, capsys, argv, match):
         (
             "{data: [{type: 'scatter', x: '@G.time', y: [1, 2, 3]}]}",
             "data[0].y: data key needs an @binding",
+        ),
+        (
+            "{layout: {images: [{source: 'data:image/png;base64,AAAA'}]}}",
+            "a picture (PNG, JPG) can't be placed in a figure",
         ),
         ("{data: [{type: 'scatter', y: std.range(0, 5)}]}", "at most 5 values per key"),
         ("{data: [{type: 'box', y: '@G.precip', x0: 'Day 1'}]}", "generates a value"),
