@@ -61,7 +61,7 @@ Start from a recipe. `--recipe` lists them, `--recipe NAME` prints one to copy a
 | `mslp.jsonnet` | Labelled isobars every 4 hPa with H / L and central pressure from local-extrema |
 
 ### Arguments
-- `-i`, `--input` — `PATH=NAME`, repeat. A Zarr, a GeoJSON (`.geojson` / `.json`) of outlines, or a PNG / JPG logo. `NAME` is a letter or `_`, then letters, digits and `_` (`OBS`, `fc_week1`); it is how the spec refers to the file. Readable legend text goes in a trace's `"name"`, not here. A logo goes only in `layout.images`, on the page and beside data from a Zarr: `{source: '@LOGO', xref: 'paper', yref: 'paper', sizex: 0.3, sizey: 0.1}`, at most 0.5 wide and 0.2 high. `inputs.LOGO` has its `width` and `height` in pixels.
+- `-i`, `--input` — `PATH=NAME`, repeat. A Zarr, a GeoJSON (`.geojson` / `.json`) of outlines, or a PNG / JPG logo. `NAME` is a letter or `_`, then letters, digits and `_` (`OBS`, `fc_week1`); it is how the spec refers to the file. Readable legend text goes in a trace's `"name"`, not here. A logo goes in `layout.images` as `source: '@LOGO'` with `xref` / `yref` `'paper'`, small, on a plot of Zarr data.
 - `--spec` — a `.jsonnet` / `.json` file, a recipe name (`map`), or the Jsonnet text itself.
 - `--recipe [NAME]` — list the recipes, or print one's Jsonnet; draws nothing.
 - `--const NAME=VALUE` — a constant: `'@const.NAME'` in a trace's data (a reference point) or a shape or annotation position that changes from run to run (`--const el_nino=0.5`, a date); `std.extVar('const').NAME` in text, such as a title. Numbers or text; repeat.
