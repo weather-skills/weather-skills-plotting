@@ -21,9 +21,12 @@ allowed (a marker size in pixels), only on ``SCALED_KEYS``.
 from __future__ import annotations
 
 import ast
+import re
 import sys
 
 import numpy as np
+from _plotly_utils.basevalidators import DataArrayValidator
+from plotly.validator_cache import ValidatorCache
 from weather_skills_core.cf import cf_dim
 from weather_skills_core.errors import UsageError
 
@@ -641,6 +644,34 @@ def resolve(spec, inputs: dict):
     traces = [(f"data[{i}]", t) for i, t in enumerate(resolved.get("data") or [])]
     for f, frame in enumerate(resolved.get("frames") or []):
         traces += [(f"frames[{f}].data[{i}]", t) for i, t in enumerate(frame.get("data") or [])]
+    for path, trace in traces:
+        # '@const.NAME' on a key that takes one value per point (a cone's w) repeats it for
+        # every point the trace's other per-point keys have.
+        if not isinstance(trace, dict):
+            continue
+        consts, lengths = [], set()
+        for key, value in trace.items():
+            try:
+                per_point = isinstance(
+                    ValidatorCache.get_validator(trace.get("type", "scatter"), key),
+                    DataArrayValidator,
+                )
+            except TypeError:
+                # Not a Plotly trace type or key; Plotly names it when the figure is built.
+                continue
+            if per_point and re.fullmatch(r"@const\.\w+", found.get(f"{path}.{key}", "")):
+                consts.append(key)
+            elif per_point and np.ndim(value) == 1:
+                lengths.add(len(value))
+        for key in consts:
+            if len(lengths) != 1:
+                raise UsageError(
+                    f"{path}.{key} = {found[f'{path}.{key}']} is one value, repeated for every "
+                    "point, but the trace's other per-point keys have "
+                    f"{' and '.join(map(str, sorted(lengths))) or 'no'} values; bind them to data "
+                    "with one value per point"
+                )
+            trace[key] = [trace[key]] * next(iter(lengths))
     for path, trace in traces:
         # Gridded traces (z) take x and y as the grid's two axes, of their own lengths.
         if not isinstance(trace, dict) or "z" in trace:

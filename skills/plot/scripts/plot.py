@@ -203,9 +203,9 @@ def plot(input, output, spec, const, dpi, recipe, dump_spec, **kwargs):
             "point at fixed coordinates is a layout shape (name and showlegend: true give it a "
             f"legend entry), or a scatter trace with no @ references at all, up to {MARK_POINTS} values "
             "per key. A "
-            "constant in a trace that draws data is --const NAME=VALUE, then '@const.NAME': one "
-            "value, so a key with one value per point binds data instead (a picked pressure "
-            "level for every grid cell is '@W.u.isel(level=0).flat(\"level\")')"
+            "constant in a trace that draws data is --const NAME=VALUE, then '@const.NAME', "
+            "repeated for every point on a key that takes one value per point (a cone's w: "
+            "--const zero=0, w: '@const.zero')"
             if unbound
             else ""
         )
