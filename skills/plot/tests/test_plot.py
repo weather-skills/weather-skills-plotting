@@ -467,7 +467,7 @@ def test_a_constant_labels_one_bar(tmp_path, plot_fn):
     grid = write_zarr(make_gridded(n_time=2), tmp_path / "grid.zarr")
     spec = (
         "{data: [{type: 'bar', orientation: 'h',"
-        " x: '@G.precip.isel(lat=0, lon=0, time=slice(0, 1))', y: ['@const.model']}]}"
+        " x: '@G.precip.isel(lat=0, lon=0, time=slice(0, 1))', y: '@const.model'}]}"
     )
     out = tmp_path / "c.html"
     run_skill(plot_fn, "-i", f"{grid}=G", "--const", "model=AIFS", "--spec", spec, "-o", str(out))

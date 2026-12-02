@@ -21,9 +21,12 @@ allowed (a marker size in pixels), only on ``SCALED_KEYS``.
 from __future__ import annotations
 
 import ast
+import re
 import sys
 
 import numpy as np
+from _plotly_utils.basevalidators import DataArrayValidator
+from plotly.validator_cache import ValidatorCache
 from weather_skills_core.cf import cf_dim
 from weather_skills_core.errors import UsageError
 
@@ -257,14 +260,16 @@ def _method(base, name, args, kwargs, ref):
     if name == "flat":
         # A 2-D selection as one value per cell (a lat/lon grid row by row), and with a dim
         # named, that dim's coordinate for each value: grid cells as points, or members
-        # with their lead for one box per lead.
+        # with their lead for one box per lead. A coordinate picked with .isel / .sel (a
+        # pressure level) repeats for every value.
         if da.ndim != 2:
             raise UsageError(f"{ref}: .flat() needs two dims; dims are {list(da.dims)}")
         lat, lon = cf_dim(da, "latitude"), cf_dim(da, "longitude")
         grid = da.transpose(lat, lon) if set(da.dims) == {lat, lon} else da
         if not args:
             return np.asarray(grid.values).ravel()
-        which = _dim(da, args[0], ref)
+        picked = args[0] in da.coords and da[args[0]].ndim == 0
+        which = args[0] if picked else _dim(da, args[0], ref)
         values = np.asarray(grid[which].broadcast_like(grid).transpose(*grid.dims).values).ravel()
         if values.dtype.kind == "m":
             # A lead time, in days.
@@ -639,6 +644,34 @@ def resolve(spec, inputs: dict):
     traces = [(f"data[{i}]", t) for i, t in enumerate(resolved.get("data") or [])]
     for f, frame in enumerate(resolved.get("frames") or []):
         traces += [(f"frames[{f}].data[{i}]", t) for i, t in enumerate(frame.get("data") or [])]
+    for path, trace in traces:
+        # '@const.NAME' on a key that takes one value per point (a cone's w) repeats it for
+        # every point the trace's other per-point keys have.
+        if not isinstance(trace, dict):
+            continue
+        consts, lengths = [], set()
+        for key, value in trace.items():
+            try:
+                per_point = isinstance(
+                    ValidatorCache.get_validator(trace.get("type", "scatter"), key),
+                    DataArrayValidator,
+                )
+            except TypeError:
+                # Not a Plotly trace type or key; Plotly names it when the figure is built.
+                continue
+            if per_point and re.fullmatch(r"@const\.\w+", found.get(f"{path}.{key}", "")):
+                consts.append(key)
+            elif per_point and np.ndim(value) == 1:
+                lengths.add(len(value))
+        for key in consts:
+            if len(lengths) != 1:
+                raise UsageError(
+                    f"{path}.{key} = {found[f'{path}.{key}']} is one value, repeated for every "
+                    "point, but the trace's other per-point keys have "
+                    f"{' and '.join(map(str, sorted(lengths))) or 'no'} values; bind them to data "
+                    "with one value per point"
+                )
+            trace[key] = [trace[key]] * next(iter(lengths))
     for path, trace in traces:
         # Gridded traces (z) take x and y as the grid's two axes, of their own lengths.
         if not isinstance(trace, dict) or "z" in trace:
