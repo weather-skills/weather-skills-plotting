@@ -21,6 +21,7 @@ allowed (a marker size in pixels), only on ``SCALED_KEYS``.
 from __future__ import annotations
 
 import ast
+import re
 import sys
 
 import numpy as np
@@ -75,6 +76,13 @@ class GeoLines:
 
     def __init__(self, geoms):
         self.geoms = geoms
+
+
+class Picture:
+    """A PNG or JPG input: ``uri`` is the image as a data URI, for an image's ``source``."""
+
+    def __init__(self, uri, width, height):
+        self.uri, self.width, self.height = uri, width, height
 
 
 class NaturalEarth:
@@ -452,6 +460,8 @@ def _attribute(base, attr, ref):
         raise UsageError(f"{ref}: clip a geoBoundaries layer first: .clip(n, w, s, e).{attr}")
     if isinstance(base, NELayer):
         raise UsageError(f"{ref}: clip a Natural Earth layer first: .clip(n, w, s, e).{attr}")
+    if isinstance(base, Picture):
+        raise UsageError(f"{ref}: a picture input is used whole, as a logo's source: '@NAME'")
     if isinstance(base, GeoLines):
         if attr == "path":
             # A filled shape's SVG path (the sea under the data), not points to draw.
@@ -518,6 +528,12 @@ def to_json_value(value, path: str, ref: str):
     """
     if isinstance(value, (str, int, float)):
         return value
+    if isinstance(value, Picture):
+        if not re.fullmatch(r"layout\.images\[\d+\]\.source", path):
+            raise UsageError(
+                f"{path} = {ref}: a picture input is a logo, only layout.images[].source"
+            )
+        return value.uri
     if isinstance(
         value, (GeoLines, NELayer, NaturalEarth, GBLayer, GeoBoundaries, _Accessor)
     ) or hasattr(value, "data_vars"):
