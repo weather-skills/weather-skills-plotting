@@ -203,7 +203,8 @@ def plot(input, output, spec, const, dpi, recipe, dump_spec, **kwargs):
             "point at fixed coordinates is a layout shape (name and showlegend: true give it a "
             f"legend entry), or a scatter trace with no @ references at all, up to {MARK_POINTS} values "
             "per key. A "
-            "constant in a trace that draws data is --const NAME=VALUE, then '@const.NAME'"
+            "constant in a trace that draws data is --const NAME=VALUE, then '@const.NAME' on a "
+            "one-value key or ['@const.NAME'] on a data key such as x or y"
             if unbound
             else ""
         )
