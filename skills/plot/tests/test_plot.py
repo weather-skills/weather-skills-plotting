@@ -463,6 +463,17 @@ def test_constants_bind_on_a_data_axis(tmp_path, plot_fn, capsys):
     assert "no constant 'day'; pass it with --const day=VALUE" in capsys.readouterr().err
 
 
+def test_a_constant_labels_one_bar(tmp_path, plot_fn):
+    grid = write_zarr(make_gridded(n_time=2), tmp_path / "grid.zarr")
+    spec = (
+        "{data: [{type: 'bar', orientation: 'h',"
+        " x: '@G.precip.isel(lat=0, lon=0, time=slice(0, 1))', y: '@const.model'}]}"
+    )
+    out = tmp_path / "c.html"
+    run_skill(plot_fn, "-i", f"{grid}=G", "--const", "model=AIFS", "--spec", spec, "-o", str(out))
+    assert '"y":["AIFS"]' in out.read_text().replace(" ", "")
+
+
 def test_shapes_and_annotations_take_typed_in_positions(tmp_path, plot_fn, capsys):
     grid = write_zarr(make_gridded(n_time=1), tmp_path / "grid.zarr")
     spec = (
