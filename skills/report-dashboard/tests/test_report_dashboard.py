@@ -271,7 +271,8 @@ def test_css_string_cannot_close_the_style_block(mod, work):
     )
     # The block ends at the first </style>, as in a browser; the rest is cleaned as HTML.
     page = (work / "r.html").read_text()
-    assert "<script" not in page
+    # The provenance stamp's own script is the only one allowed; the page's CSP blocks it.
+    assert "<script" not in re.sub(r'<div id="weather_skills_stamp".*?</div>', "", page, flags=re.S)
     # A `<` that does reach the CSS is escaped, so it can never open a tag.
     assert (
         mod.clean_css('p::after { content: "<!--</b>" }')
@@ -318,7 +319,8 @@ def test_plot_html_becomes_a_sandboxed_frame(mod, work):
         digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
         assert f"'sha256-{digest}'" in page
     assert len(scripts) == 3
-    assert "<script" not in page
+    # The provenance stamp's own script is the only one allowed; the page's CSP blocks it.
+    assert "<script" not in re.sub(r'<div id="weather_skills_stamp".*?</div>', "", page, flags=re.S)
     (entry,) = provenance.load_figure_history(work / "d.html")
     assert [i["basename"] for i in entry["input"]] == ["rain.html", "map.png"]
     assert entry["input"][0]["history"][0]["skill"] == "plot"
