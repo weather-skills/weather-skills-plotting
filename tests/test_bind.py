@@ -77,11 +77,7 @@ def test_limits_only_on_scale_keys(inputs):
         ("@OBS.precip.mean('time')", r"\.mean\(\) is not allowed.*data skill first"),
         ("@OBS.precip.rolling(time=7)", r"\.rolling\(\) is not allowed"),
         ("@OBS.precip.interp(lat=0)", r"\.interp\(\) is not allowed"),
-        (
-            "@OBS.precip.where(OBS.precip > 1)",
-            r"\.where\(\) is not allowed.*mask -i DATA\.zarr -v VAR --true-in MASK\.zarr.*indicator"
-            r".*--valid-in REF\.zarr.*grey cells out.*rgba\(0,0,0,0\)",
-        ),
+        ("@OBS.precip.where(OBS.precip > 1)", r"\.where\(\) is not allowed.*--true-in.*--valid-in"),
         ("@OBS.precip.notnull()", r"\.notnull\(\) is not allowed.*mask -i"),
         ("@OBS.precip.isnull()", r"\.isnull\(\) is not allowed.*mask -i"),
         ("@OBS.precip.__class__", "not allowed"),

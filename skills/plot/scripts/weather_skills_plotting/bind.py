@@ -177,12 +177,11 @@ def _method(base, name, args, kwargs, ref):
     """
     if name in ("where", "notnull", "isnull"):
         raise UsageError(
-            f"{ref}: .{name}() is not allowed; references don't mask. Hide cells with the mask "
-            "skill and plot its output: mask -i DATA.zarr -v VAR --true-in MASK.zarr -o OUT.zarr, "
-            "with MASK a 0/1 field from indicator (a rule such as 'precip > 1mm'), or "
-            "--valid-in REF.zarr to keep only where REF has a value. To grey cells out but still "
-            "show them, draw the 0/1 mask as its own heatmap trace over the data with colorscale "
-            "[[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.35)']] so the 0 cells stay clear"
+            f"{ref}: .{name}() is not allowed; references don't mask. Run "
+            "mask -i DATA.zarr -v VAR --true-in MASK.zarr -o OUT.zarr (MASK a 0/1 field from "
+            "indicator; or --valid-in REF.zarr to keep only where REF has a value) and plot OUT. "
+            "To grey cells out but still show them, draw the 0/1 mask as a heatmap trace over the "
+            "data with colorscale [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.35)']]"
         )
     if name not in METHODS:
         raise UsageError(
