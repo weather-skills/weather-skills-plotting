@@ -273,14 +273,16 @@ def _method(base, name, args, kwargs, ref):
     if name == "flat":
         # A 2-D selection as one value per cell (a lat/lon grid row by row), and with a dim
         # named, that dim's coordinate for each value: grid cells as points, or members
-        # with their lead for one box per lead.
+        # with their lead for one box per lead. A coordinate picked with .isel / .sel (a
+        # pressure level) repeats for every value.
         if da.ndim != 2:
             raise UsageError(f"{ref}: .flat() needs two dims; dims are {list(da.dims)}")
         lat, lon = cf_dim(da, "latitude"), cf_dim(da, "longitude")
         grid = da.transpose(lat, lon) if set(da.dims) == {lat, lon} else da
         if not args:
             return np.asarray(grid.values).ravel()
-        which = _dim(da, args[0], ref)
+        picked = args[0] in da.coords and da[args[0]].ndim == 0
+        which = args[0] if picked else _dim(da, args[0], ref)
         values = np.asarray(grid[which].broadcast_like(grid).transpose(*grid.dims).values).ravel()
         if values.dtype.kind == "m":
             # A lead time, in days.
@@ -663,6 +665,13 @@ def resolve(spec, inputs: dict):
     traces = [(f"data[{i}]", t) for i, t in enumerate(resolved.get("data") or [])]
     for f, frame in enumerate(resolved.get("frames") or []):
         traces += [(f"frames[{f}].data[{i}]", t) for i, t in enumerate(frame.get("data") or [])]
+    for path, trace in traces:
+        # '@const.NAME' on y, z, u, v or w (a bar's label, a cone's w) repeats for every x.
+        if not isinstance(trace, dict) or np.ndim(trace.get("x")) != 1:
+            continue
+        for key in "yzuvw":
+            if found.get(f"{path}.{key}", "").startswith("@const."):
+                trace[key] = [trace[key]] * len(trace["x"])
     for path, trace in traces:
         # Gridded traces (z) take x and y as the grid's two axes, of their own lengths.
         if not isinstance(trace, dict) or "z" in trace:
