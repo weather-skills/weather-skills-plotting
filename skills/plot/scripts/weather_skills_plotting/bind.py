@@ -175,6 +175,13 @@ def _method(base, name, args, kwargs, ref):
     A method outside METHODS, wrong arguments, or a selection that finds nothing
     (the error then says what each picked dim holds) is a UsageError.
     """
+    if name in ("where", "notnull", "isnull"):
+        raise UsageError(
+            f"{ref}: .{name}() is not allowed; references don't mask. Make the mask with "
+            "indicator (a 0/1 field from a rule such as 'precip > 1mm'), then draw it as its own "
+            "trace over the data, e.g. a heatmap with colorscale "
+            "[[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.35)']] so the 0 cells stay clear"
+        )
     if name not in METHODS:
         raise UsageError(
             f"{ref}: .{name}() is not allowed; references select, reshape and label stored "
