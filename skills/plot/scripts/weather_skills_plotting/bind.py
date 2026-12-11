@@ -25,12 +25,11 @@ import re
 import sys
 
 import numpy as np
-from _plotly_utils.basevalidators import DataArrayValidator
-from plotly.validator_cache import ValidatorCache
 from weather_skills_core.cf import cf_dim
 from weather_skills_core.errors import UsageError
 
 from weather_skills_plotting import geo
+from weather_skills_plotting.lint import per_point_keys
 
 # The methods a reference may call. Any other method is refused.
 METHODS = (
@@ -672,20 +671,9 @@ def resolve(spec, inputs: dict):
         # every point the trace's other per-point keys have.
         if not isinstance(trace, dict):
             continue
-        consts, lengths = [], set()
-        for key, value in trace.items():
-            try:
-                per_point = isinstance(
-                    ValidatorCache.get_validator(trace.get("type", "scatter"), key),
-                    DataArrayValidator,
-                )
-            except TypeError:
-                # Not a Plotly trace type or key; Plotly names it when the figure is built.
-                continue
-            if per_point and re.fullmatch(r"@const\.\w+", found.get(f"{path}.{key}", "")):
-                consts.append(key)
-            elif per_point and np.ndim(value) == 1:
-                lengths.add(len(value))
+        keys = per_point_keys(trace.get("type", "scatter")) & trace.keys()
+        consts = [k for k in keys if re.fullmatch(r"@const\.\w+", found.get(f"{path}.{k}", ""))]
+        lengths = {len(trace[k]) for k in keys - set(consts) if np.ndim(trace[k]) == 1}
         for key in consts:
             if len(lengths) != 1:
                 raise UsageError(

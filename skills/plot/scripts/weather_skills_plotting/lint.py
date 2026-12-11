@@ -148,6 +148,17 @@ def classify(by_parent, root, subplot_keys=()):
     return {k: sorted(star(p) for p in v) for k, v in out.items()}
 
 
+@functools.cache
+def per_point_keys(trace_type):
+    """Top-level keys of a ``trace_type`` trace that take one value per point (``x``, a cone's ``w``)."""
+    specs = _schema().children.get(trace_type, {}).values()
+    return frozenset(
+        spec["params"]["plotly_name"]
+        for _, spec in specs
+        if spec["superclass"] == "DataArrayValidator"
+    )
+
+
 # A reference: a string that starts with one @ ('@@' starts literal text).
 BINDING = re.compile(r"^@[^@]", re.S)
 AXIS_REF = re.compile(r"^[xy]\d*$")  # a data axis; 'paper' and 'x domain' are not
