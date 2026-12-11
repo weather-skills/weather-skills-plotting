@@ -183,6 +183,14 @@ def _method(base, name, args, kwargs, ref):
     A method outside METHODS, wrong arguments, or a selection that finds nothing
     (the error then says what each picked dim holds) is a UsageError.
     """
+    if name in ("where", "notnull", "isnull"):
+        raise UsageError(
+            f"{ref}: .{name}() is not allowed; references don't mask. Run "
+            "mask -i DATA.zarr -v VAR --true-in MASK.zarr -o OUT.zarr (MASK a 0/1 field from "
+            "indicator; or --valid-in REF.zarr to keep only where REF has a value) and plot OUT. "
+            "To grey cells out but still show them, draw the 0/1 mask as a heatmap trace over the "
+            "data with colorscale [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.35)']]"
+        )
     if name not in METHODS:
         raise UsageError(
             f"{ref}: .{name}() is not allowed; references select, reshape and label stored "
