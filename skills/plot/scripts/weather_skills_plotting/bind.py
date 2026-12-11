@@ -213,7 +213,23 @@ def _method(base, name, args, kwargs, ref):
             raise UsageError(f"{ref}: .isel() takes no method")
         if method not in (None, "nearest"):
             raise UsageError(f"{ref}: .sel() method must be 'nearest'")
-        picks = {_dim(da, k, ref): v for k, v in kwargs.items()}
+        picks = {}
+        for key, value in kwargs.items():
+            if name == "sel" and key not in da.dims and key in da.coords and da[key].ndim == 1:
+                # A label coord along one dim (label-group's hour_group, admin_1): keep the
+                # positions holding the value(s); the dim stays.
+                held = da[key].values
+                hit = np.isin(held, value if isinstance(value, list) else [value])
+                if method is not None or not hit.any():
+                    raise UsageError(
+                        f"{ref}: .sel({key}=...) picks {key} labels exactly, no method; "
+                        f"{key} holds {', '.join(map(str, np.unique(held)[:12]))}"
+                    )
+                da = da.isel({da[key].dims[0]: np.nonzero(hit)[0]})
+            else:
+                picks[_dim(da, key, ref)] = value
+        if not picks:
+            return da
         try:
             return getattr(da, name)(picks, method=method) if method else getattr(da, name)(picks)
         except (KeyError, IndexError, ValueError, TypeError) as exc:

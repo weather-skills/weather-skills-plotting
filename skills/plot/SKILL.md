@@ -5,7 +5,7 @@ license: MIT
 compatibility: Requires Python 3.12 and uv. PNG, JPG, PDF, SVG and GIF export needs Chrome (installed, or `plotly_get_chrome -y`). Self-contained; the plotting library ships in scripts/.
 allowed-tools: Bash(uv run ${CLAUDE_SKILL_DIR}/scripts/plot.py *)
 metadata:
-  version: "2.0.10"
+  version: "2.0.11"
   catalog-group: figure
 ---
 
@@ -108,6 +108,7 @@ A string that starts with `@` is replaced by the data it names; the whole string
 | `@OBS.lat`, `@OBS.lon` | The latitude / longitude coordinate, whatever the file calls it |
 | `.isel(time=0)`, `.isel(time=-1)`, `.isel(time=slice(0, 7))` | Pick by position (`slice(None, None, 3)`: every 3rd) |
 | `.sel(time='2026-10-01')`, `.sel(lat=-1.3, lon=36.8, method='nearest')`, `.sel(station_id=['A', 'B'])` | Pick by value |
+| `.sel(hour_group='00-03')`, `.sel(admin_1=['kenya-nairobi', 'kenya-kisumu'])` | Keep the positions whose label coord (from label-group) holds the value(s); the dim stays |
 | `.dropna('station_id')` | Keep the positions along a dim that have a value (this map's local-extrema centres) |
 | `.lon`, `.lat`, `.time`, any coordinate, after a selection | That coordinate of what is left: `@HI.msl.isel(time=0).dropna('station_id').lon` |
 | `.squeeze()`, `.transpose('vertical', 'lon')` | Drop size-1 dims, set dim order (pick every other dim first) |

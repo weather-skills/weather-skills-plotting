@@ -550,3 +550,23 @@ def test_imports_from_the_working_folder(tmp_path, plot_fn, capsys, monkeypatch)
         "-",
     )
     assert json.loads(capsys.readouterr().out)["layout"]["title"]["text"] == "From my file"
+
+
+def test_sel_by_label_coord_keeps_matching_positions():
+    from weather_skills_core.errors import UsageError
+
+    from weather_skills_plotting.bind import evaluate
+
+    ds = xr.Dataset(
+        {"wind_speed": ("time", np.arange(6.0))},
+        coords={
+            "time": np.arange(6),
+            "hour_group": ("time", ["00-03", "03-06", "00-03", "03-06", "", "00-03"]),
+        },
+    )
+    value, _ = evaluate("@WS.wind_speed.sel(hour_group='00-03')", {"WS": ds, "const": {}})
+    assert value.values.tolist() == [0.0, 2.0, 5.0]
+    value, _ = evaluate("@WS.wind_speed.sel(hour_group=['03-06', ''])", {"WS": ds, "const": {}})
+    assert value.values.tolist() == [1.0, 3.0, 4.0]
+    with pytest.raises(UsageError, match="hour_group holds"):
+        evaluate("@WS.wind_speed.sel(hour_group='06-09')", {"WS": ds, "const": {}})
