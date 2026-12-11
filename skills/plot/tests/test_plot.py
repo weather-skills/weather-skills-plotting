@@ -114,11 +114,6 @@ def _inputs(tmp_path):
     ef = make_forecast(n_step=3, members=5)
     ef["precip"].values = rng.uniform(0, 30, ef["precip"].shape)
     mc = ef.copy(data={"precip": rng.uniform(0, 20, ef["precip"].shape)})
-    stn_wind = make_point_obs(n_time=6, n_points=1, name="wind_speed").rename(point_id="station_id")
-    stn_wind["wind_speed"].values = rng.uniform(0, 10, stn_wind["wind_speed"].shape)
-    stn_wind["wind_from_direction"] = stn_wind["wind_speed"] * 0 + 45.0
-    stn_wind["wind_from_direction"].attrs["units"] = "degree"
-    stn_wind["wind_speed"].attrs.update(units="m s-1", standard_name="wind_speed")
     msl = make_gridded(n_time=1, lats=(0.0, 5.0, 10.0), lons=(30.0, 35.0, 40.0), name="msl")
     msl["msl"].values = np.array([[[1004.0, 1008, 1012], [1010, 1016, 1020], [1006, 1012, 1018]]])
     msl["msl"].attrs.update(units="hPa", standard_name="air_pressure_at_mean_sea_level")
@@ -168,7 +163,19 @@ def _inputs(tmp_path):
         "EF": ef,
         "MC": mc,
         "EFM": ef.mean("number", keep_attrs=True),
-        "WS": stn_wind,
+        "WR": xr.Dataset(
+            {
+                "frequency": (
+                    ("hour_group", "direction", "speed_bin"),
+                    rng.uniform(0, 5, (2, 16, 3)),
+                )
+            },
+            coords={
+                "hour_group": ["00-03", "03-06"],
+                "direction": np.arange(16) * 22.5,
+                "speed_bin": ("speed_bin", [0.0, 2.0, 4.0], {"units": "m s-1"}),
+            },
+        ),
         "MSL": msl,
         "HI": centre(1020.0, 5.0, 40.0),
         "LO": centre(1004.0, 0.0, 30.0),
