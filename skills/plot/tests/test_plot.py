@@ -336,6 +336,45 @@ def test_html_pdf_svg_outputs(tmp_path, plot_fn, capsys):
     assert len(hashes) == 3 and hashes[1] == hashes[2]
 
 
+def test_picture_input_is_a_logo(tmp_path, plot_fn, capsys):
+    from PIL import Image
+
+    grid = write_zarr(make_gridded(n_time=1), tmp_path / "grid.zarr")
+    Image.new("RGB", (40, 20), "red").save(tmp_path / "Logo.JPG")
+    heatmap = "{type: 'heatmap', x: '@G.lon', y: '@G.lat', z: '@G.precip.isel(time=0)'}"
+
+    def logo(sizex, sizey):
+        return f"{{source: '@LOGO', xref: 'paper', yref: 'paper', sizex: {sizex}, sizey: {sizey}}}"
+
+    out = tmp_path / "m.html"
+    argv = ["-i", f"{grid}=G", "-i", f"{tmp_path / 'Logo.JPG'}=LOGO", "--spec"]
+    size = "std.extVar('inputs').LOGO.width / 200"
+    run_skill(
+        plot_fn,
+        *argv,
+        f"{{data: [{heatmap}], layout: {{images: [{logo(size, 0.1)}]}}}}",
+        "-o",
+        str(out),
+    )
+    # Plotly writes "/" as \u002f inside the page's JSON.
+    assert "data:image\\u002fjpeg;base64," in out.read_text()
+    for bad, match in [
+        (f"{{data: [{heatmap}, {{type: 'scatter', x: '@LOGO', y: '@G.lat'}}]}}", "is a logo, only"),
+        (f"{{data: [{heatmap}, {{type: 'image', source: '@LOGO'}}]}}", "is a logo, only"),
+        ("{layout: {images: [{source: '@LOGO.width'}]}}", "used whole"),
+        (f"{{data: [{heatmap}], layout: {{images: [{logo(1, 1)}]}}}}", "a logo is at most"),
+        (
+            f"{{data: [{heatmap}], layout: {{images: [{{source: '@LOGO', xref: 'x', yref: 'y', "
+            "sizex: 0.2, sizey: 0.1}]}}",
+            "a logo is placed on the page",
+        ),
+        (f"{{layout: {{images: [{logo(0.2, 0.1)}]}}}}", "also draws data from a Zarr"),
+    ]:
+        with pytest.raises(SystemExit):
+            run_skill(plot_fn, *argv, bad, "-o", str(tmp_path / "x.png"))
+        assert match in capsys.readouterr().err
+
+
 def test_dump_spec_prints_evaluated_jsonnet(tmp_path, plot_fn, capsys):
     grid = write_zarr(make_gridded(n_time=2), tmp_path / "grid.zarr")
     spec = (
@@ -382,6 +421,7 @@ def test_gif_needs_frames(tmp_path, plot_fn, capsys):
         (["-i", "x.zarr=IMERG Final"], "-i expects PATH=NAME"),
         (["-i", "x.zarr=NE"], "is built in"),
         (["-i", "x.zarr=GB"], "is built in"),
+        (["-i", "map.svg=MAP"], "a picture input is a PNG or JPG file"),
     ],
 )
 def test_bad_input_name(plot_fn, capsys, argv, match):
@@ -406,6 +446,10 @@ def test_bad_input_name(plot_fn, capsys, argv, match):
         (
             "{data: [{type: 'scatter', x: '@G.time', y: [1, 2, 3]}]}",
             "data[0].y: data key needs an @binding",
+        ),
+        (
+            "{layout: {images: [{source: 'data:image/png;base64,AAAA'}]}}",
+            "a PNG or JPG picture is an input: -i logo.png=LOGO, then '@LOGO'",
         ),
         ("{data: [{type: 'scatter', y: std.range(0, 5)}]}", "at most 5 values per key"),
         ("{data: [{type: 'box', y: '@G.precip', x0: 'Day 1'}]}", "generates a value"),

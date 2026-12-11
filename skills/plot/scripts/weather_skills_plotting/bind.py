@@ -80,6 +80,13 @@ class GeoLines:
         self.geoms = geoms
 
 
+class Picture:
+    """A PNG or JPG input: ``uri`` is the image as a data URI, for an image's ``source``."""
+
+    def __init__(self, uri, width, height):
+        self.uri, self.width, self.height = uri, width, height
+
+
 class NaturalEarth:
     """The built-in ``NE`` input: ``NE.<layer>_<scale>.clip(n, w, s, e)``."""
 
@@ -178,6 +185,14 @@ def _method(base, name, args, kwargs, ref):
     A method outside METHODS, wrong arguments, or a selection that finds nothing
     (the error then says what each picked dim holds) is a UsageError.
     """
+    if name in ("where", "notnull", "isnull"):
+        raise UsageError(
+            f"{ref}: .{name}() is not allowed; references don't mask. Run "
+            "mask -i DATA.zarr -v VAR --true-in MASK.zarr -o OUT.zarr (MASK a 0/1 field from "
+            "indicator; or --valid-in REF.zarr to keep only where REF has a value) and plot OUT. "
+            "To grey cells out but still show them, draw the 0/1 mask as a heatmap trace over the "
+            "data with colorscale [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.35)']]"
+        )
     if name not in METHODS:
         raise UsageError(
             f"{ref}: .{name}() is not allowed; references select, reshape and label stored "
@@ -457,6 +472,8 @@ def _attribute(base, attr, ref):
         raise UsageError(f"{ref}: clip a geoBoundaries layer first: .clip(n, w, s, e).{attr}")
     if isinstance(base, NELayer):
         raise UsageError(f"{ref}: clip a Natural Earth layer first: .clip(n, w, s, e).{attr}")
+    if isinstance(base, Picture):
+        raise UsageError(f"{ref}: a picture input is used whole, as a logo's source: '@NAME'")
     if isinstance(base, GeoLines):
         if attr == "path":
             # A filled shape's SVG path (the sea under the data), not points to draw.
@@ -523,6 +540,12 @@ def to_json_value(value, path: str, ref: str):
     """
     if isinstance(value, (str, int, float)):
         return value
+    if isinstance(value, Picture):
+        if not re.fullmatch(r"layout\.images\[\d+\]\.source", path):
+            raise UsageError(
+                f"{path} = {ref}: a picture input is a logo, only layout.images[].source"
+            )
+        return value.uri
     if isinstance(
         value, (GeoLines, NELayer, NaturalEarth, GBLayer, GeoBoundaries, _Accessor)
     ) or hasattr(value, "data_vars"):
