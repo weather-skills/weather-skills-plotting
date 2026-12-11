@@ -39,13 +39,14 @@ def test_selection_reshape_and_labels(inputs):
     assert one("@OBS.lat", inputs).tolist() == [1, 2, 3]
 
 
-def test_flat_lists_grid_cells_as_points(inputs):
-    sel = "@OBS.precip.isel(time=0, lat=slice(0, 2), lon=slice(0, 2))"
-    assert one(sel + ".flat()", inputs).tolist() == [0, 1, 4, 5]
-    assert one(sel + ".flat('lon')", inputs).tolist() == [10, 11, 10, 11]
-    assert one(sel + ".flat('lat')", inputs).tolist() == [1, 1, 2, 2]
-    # A picked coordinate (here the date, as a pressure level would be) repeats per cell.
-    assert one(sel + ".flat('time')", inputs) == ["2026-01-01"] * 4
+def test_stack_lists_grid_cells_as_points(inputs):
+    sel = "@OBS.precip.isel(time=[0], lat=slice(0, 2), lon=slice(0, 2))"
+    pts = sel + ".stack(point=['time', 'lat', 'lon'])"
+    assert one(pts, inputs).tolist() == [0, 1, 4, 5]
+    assert one(pts + ".lon", inputs).tolist() == [10, 11, 10, 11]
+    assert one(pts + ".lat", inputs).tolist() == [1, 1, 2, 2]
+    # A dim picked as a list (here the date, as a pressure level would be) repeats per cell.
+    assert one(pts + ".time", inputs) == ["2026-01-01"] * 4
 
 
 def test_z_is_a_lat_by_lon_grid(inputs):
@@ -256,7 +257,8 @@ def test_size_arithmetic_only_on_pixel_keys(inputs):
         ("@OBS.precip.clip(1, 2, 0, 3)", "not allowed here"),
         ("@OBS.precip.isel(time=0", "not a valid reference"),
         ("@OBS.precip.dropna('lon', 'x')", "takes one dim"),
-        ("@OBS.precip.flat()", "needs two dims"),
+        ("@OBS.precip.stack(['lat', 'lon'])", "takes one new dim"),
+        ("@OBS.precip.stack(point=['lat', 'x'])", "no dim 'x'"),
         ("@OBS.precip.isel(time=1 - 1)", "arithmetic"),
         ("@OBS.precip.frobnicate()", r"\.frobnicate\(\) is not allowed"),
         ('@open("x").read()', "starts with an input name, not 'open'"),
@@ -269,10 +271,10 @@ def test_more_errors_name_the_fix(inputs, ref, match):
         one(ref, inputs)
 
 
-def test_flat_on_members_by_lead(inputs):
-    point = "@FC.precip.isel(latitude=0, longitude=0)"
-    assert one(point + ".flat('step')", inputs).tolist() == [0, 1, 2, 0, 1, 2]  # lead days
-    assert one(point + ".flat()", inputs).size == 6
+def test_stack_on_members_by_lead(inputs):
+    point = "@FC.precip.isel(latitude=0, longitude=0).stack(point=['number', 'step'])"
+    assert one(point + ".step.dt.days", inputs).tolist() == [0, 1, 2, 0, 1, 2]
+    assert one(point, inputs).size == 6
 
 
 def test_lon180_and_lon360_order_the_field():
@@ -462,14 +464,14 @@ def test_a_path_keeps_islands_as_holes():
 
 
 def test_const_repeats_for_every_point(inputs):
-    sel = "@OBS.precip.isel(time=0)"
+    pts = "@OBS.precip.isel(time=[0]).stack(point=['time', 'lat', 'lon'])"
     cone = {
         "type": "cone",
-        "x": sel + ".flat('lon')",
-        "y": sel + ".flat('lat')",
-        "z": sel + ".flat('time')",
-        "u": sel + ".flat()",
-        "v": sel + ".flat()",
+        "x": pts + ".lon",
+        "y": pts + ".lat",
+        "z": pts + ".time",
+        "u": pts,
+        "v": pts,
         "w": "@const.zero",
         "sizeref": "@const.k",
     }

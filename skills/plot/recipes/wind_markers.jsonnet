@@ -16,12 +16,12 @@ local across = 25;
 local step = std.max(1, std.ceil(inputs.WD.dims.longitude / across));
 local spacing = (layout.width - layout.margin.l - layout.margin.r) * step / inputs.WD.dims.longitude;
 local scale = spacing / (2 * 10);  // px per unit of speed, each side of the cell
-local thin = '.isel(time=0, lat=slice(None, None, %d), lon=slice(None, None, %d))' % [step, step];
-local speed = '@WD.wind_speed' + thin + '.flat()';
-local from = '@WD.wind_from_direction' + thin + '.flat()';
+local thin = '.isel(time=0, lat=slice(None, None, %d), lon=slice(None, None, %d)).stack(point=["lat", "lon"])' % [step, step];
+local speed = '@WD.wind_speed' + thin;
+local from = '@WD.wind_from_direction' + thin;
 local at = {
   type: 'scatter', mode: 'markers', hoverinfo: 'skip', showlegend: false, cliponaxis: false,
-  x: '@WD.wind_speed' + thin + '.flat("lon")', y: '@WD.wind_speed' + thin + '.flat("lat")',
+  x: '@WD.wind_speed' + thin + '.lon', y: '@WD.wind_speed' + thin + '.lat',
 };
 {
   data: [
