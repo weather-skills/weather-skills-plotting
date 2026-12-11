@@ -12,7 +12,9 @@ local rows = std.ceil(panels / cols);
 local edges = wr.coords.speed_bin;
 local n = std.length(edges);
 local palette = ['#ffffcc', '#c7e9b4', '#7fcdbb', '#41b6c4', '#1d91c0', '#225ea8', '#0c2c84'];
-local color(i) = palette[std.floor(i * (std.length(palette) - 1) / std.max(n - 1, 1))];
+// Fewer classes than colours take the darkest ones, so a single class stays visible.
+local color(i) = if n <= std.length(palette) then palette[std.length(palette) - n + i]
+                 else palette[std.floor(i * (std.length(palette) - 1) / (n - 1))];
 local label(i) = if i < n - 1 then '%g–%g' % [edges[i], edges[i + 1]] else '≥ %g' % edges[i];
 local pick(k) = if extra == [] then '' else '.isel(%s=%d)' % [extra[0], k];
 local polar(k) = 'polar' + (if k == 0 then '' else std.toString(k + 1));
