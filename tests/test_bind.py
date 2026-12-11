@@ -478,6 +478,3 @@ def test_const_repeats_for_every_point(inputs):
     assert resolved["data"][0]["w"] == [0.0] * n
     # One value on a key that takes one value stays one value.
     assert resolved["data"][0]["sizeref"] == 2.0
-    lone = {"type": "cone", "x": "@const.k", "y": "@const.k", "z": "@const.k"}
-    with pytest.raises(UsageError, match="is one value, repeated for every point"):
-        resolve({"data": [lone]}, {**inputs, "const": {"k": 2.0}})

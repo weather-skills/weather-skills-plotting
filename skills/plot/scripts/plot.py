@@ -232,7 +232,7 @@ def plot(input, output, spec, const, dpi, recipe, dump_spec, **kwargs):
             f"legend entry), or a scatter trace with no @ references at all, up to {MARK_POINTS} values "
             "per key. A "
             "constant in a trace that draws data is --const NAME=VALUE, then '@const.NAME', "
-            "repeated for every point on a key that takes one value per point (a cone's w: "
+            "repeated for every x on y, z, u, v or w (a cone's w: "
             "--const zero=0, w: '@const.zero')"
             if unbound
             else ""

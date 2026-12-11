@@ -29,7 +29,6 @@ from weather_skills_core.cf import cf_dim
 from weather_skills_core.errors import UsageError
 
 from weather_skills_plotting import geo
-from weather_skills_plotting.lint import per_point_keys
 
 # The methods a reference may call. Any other method is refused.
 METHODS = (
@@ -667,22 +666,12 @@ def resolve(spec, inputs: dict):
     for f, frame in enumerate(resolved.get("frames") or []):
         traces += [(f"frames[{f}].data[{i}]", t) for i, t in enumerate(frame.get("data") or [])]
     for path, trace in traces:
-        # '@const.NAME' on a key that takes one value per point (a cone's w) repeats it for
-        # every point the trace's other per-point keys have.
-        if not isinstance(trace, dict):
+        # '@const.NAME' on y, z, u, v or w (a bar's label, a cone's w) repeats for every x.
+        if not isinstance(trace, dict) or np.ndim(trace.get("x")) != 1:
             continue
-        keys = per_point_keys(trace.get("type", "scatter")) & trace.keys()
-        consts = [k for k in keys if re.fullmatch(r"@const\.\w+", found.get(f"{path}.{k}", ""))]
-        lengths = {len(trace[k]) for k in keys - set(consts) if np.ndim(trace[k]) == 1}
-        for key in consts:
-            if len(lengths) != 1:
-                raise UsageError(
-                    f"{path}.{key} = {found[f'{path}.{key}']} is one value, repeated for every "
-                    "point, but the trace's other per-point keys have "
-                    f"{' and '.join(map(str, sorted(lengths))) or 'no'} values; bind them to data "
-                    "with one value per point"
-                )
-            trace[key] = [trace[key]] * next(iter(lengths))
+        for key in "yzuvw":
+            if found.get(f"{path}.{key}", "").startswith("@const."):
+                trace[key] = [trace[key]] * len(trace["x"])
     for path, trace in traces:
         # Gridded traces (z) take x and y as the grid's two axes, of their own lengths.
         if not isinstance(trace, dict) or "z" in trace:
