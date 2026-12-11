@@ -363,6 +363,11 @@ def test_picture_input_is_a_logo(tmp_path, plot_fn, capsys):
         (f"{{data: [{heatmap}, {{type: 'image', source: '@LOGO'}}]}}", "is a logo, only"),
         ("{layout: {images: [{source: '@LOGO.width'}]}}", "used whole"),
         (f"{{data: [{heatmap}], layout: {{images: [{logo(1, 1)}]}}}}", "a logo is at most"),
+        (
+            f"{{data: [{heatmap}], layout: {{images: [{{source: '@LOGO', xref: 'x', yref: 'y', "
+            "sizex: 0.2, sizey: 0.1}]}}",
+            "a logo is placed on the page",
+        ),
         (f"{{layout: {{images: [{logo(0.2, 0.1)}]}}}}", "also draws data from a Zarr"),
     ]:
         with pytest.raises(SystemExit):

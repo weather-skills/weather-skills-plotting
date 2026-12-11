@@ -218,6 +218,11 @@ def plot(input, output, spec, const, dpi, recipe, dump_spec, **kwargs):
                 message = f"a {kind} has no property {key!r}.{key_hint(kind, key)}"
             if re.search(r"(images|data)\[\d+\]\.source$", path):
                 message += "; a PNG or JPG picture is an input: -i logo.png=LOGO, then '@LOGO'"
+            image = re.fullmatch(r"layout\.images\[(\d+)\]\.\w+", path)
+            if image:
+                source = str(figure["layout"]["images"][int(image[1])].get("source", ""))
+                if isinstance(datasets.get(source[1:]), Picture):
+                    message = "a logo is placed on the page, with xref: 'paper' and yref: 'paper'"
             unbound = unbound or "@binding" in message
             lines.append(f"  {path}: {message}")
         # How data gets in, only when a value is missing its @ binding.
