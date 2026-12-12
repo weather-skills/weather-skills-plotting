@@ -44,6 +44,8 @@ def test_flat_lists_grid_cells_as_points(inputs):
     assert one(sel + ".flat()", inputs).tolist() == [0, 1, 4, 5]
     assert one(sel + ".flat('lon')", inputs).tolist() == [10, 11, 10, 11]
     assert one(sel + ".flat('lat')", inputs).tolist() == [1, 1, 2, 2]
+    # A picked coordinate (here the date, as a pressure level would be) repeats per cell.
+    assert one(sel + ".flat('time')", inputs) == ["2026-01-01"] * 4
 
 
 def test_z_is_a_lat_by_lon_grid(inputs):
@@ -77,7 +79,9 @@ def test_limits_only_on_scale_keys(inputs):
         ("@OBS.precip.mean('time')", r"\.mean\(\) is not allowed.*data skill first"),
         ("@OBS.precip.rolling(time=7)", r"\.rolling\(\) is not allowed"),
         ("@OBS.precip.interp(lat=0)", r"\.interp\(\) is not allowed"),
-        ("@OBS.precip.where(OBS.precip > 1)", r"\.where\(\) is not allowed"),
+        ("@OBS.precip.where(OBS.precip > 1)", r"\.where\(\) is not allowed.*--true-in.*--valid-in"),
+        ("@OBS.precip.notnull()", r"\.notnull\(\) is not allowed.*mask -i"),
+        ("@OBS.precip.isnull()", r"\.isnull\(\) is not allowed.*mask -i"),
         ("@OBS.precip.__class__", "not allowed"),
         ("@OBS.precip.values", "neither .dt, .attrs nor a coordinate"),
         ("@OBS.precip.max(dim='time')", "whole array only"),
@@ -455,3 +459,22 @@ def test_a_path_keeps_islands_as_holes():
     ]
     area = lambda r: sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(r, r[1:], strict=False))  # noqa: E731
     assert area(rings[0]) > 0 > area(rings[1])  # outer ring and island wind opposite ways
+
+
+def test_const_repeats_for_every_point(inputs):
+    sel = "@OBS.precip.isel(time=0)"
+    cone = {
+        "type": "cone",
+        "x": sel + ".flat('lon')",
+        "y": sel + ".flat('lat')",
+        "z": sel + ".flat('time')",
+        "u": sel + ".flat()",
+        "v": sel + ".flat()",
+        "w": "@const.zero",
+        "sizeref": "@const.k",
+    }
+    resolved, _ = resolve({"data": [cone]}, {**inputs, "const": {"zero": 0.0, "k": 2.0}})
+    n = len(resolved["data"][0]["x"])
+    assert resolved["data"][0]["w"] == [0.0] * n
+    # One value on a key that takes one value stays one value.
+    assert resolved["data"][0]["sizeref"] == 2.0

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Requires Python 3.12 and uv. PNG, JPG, PDF, SVG and GIF export needs Chrome (installed, or `plotly_get_chrome -y`). Self-contained; the plotting library ships in scripts/.
 allowed-tools: Bash(uv run ${CLAUDE_SKILL_DIR}/scripts/plot.py *)
 metadata:
-  version: "2.0.10"
+  version: "2.0.12"
   catalog-group: figure
 ---
 
@@ -57,14 +57,14 @@ Start from a recipe. `--recipe` lists them, `--recipe NAME` prints one to copy a
 | `scatter_xy.jsonnet` | One variable against another, with year labels and a threshold line |
 | `verify_grid.jsonnet` | Observation and each lead's forecast on one colorbar, per-cell verify CSI maps (hit / disagree) underneath |
 | `mediogram.jsonnet` | Forecast members vs model climate as boxes per lead at a point, with the forecast mean |
-| `windrose.jsonnet` | Wind observations on polar axes by the direction they blow from, colored by speed |
+| `windrose.jsonnet` | Wind roses from a wind-rose-counts table: percent of samples by direction sector, stacked by speed class; one rose per label with `--by` (time of day, season) |
 | `mslp.jsonnet` | Labelled isobars every 4 hPa with H / L and central pressure from local-extrema |
 
 ### Arguments
-- `-i`, `--input` — `PATH=NAME`, repeat. A Zarr, or a GeoJSON (`.geojson` / `.json`) of outlines. `NAME` is a letter or `_`, then letters, digits and `_` (`OBS`, `fc_week1`); it is how the spec refers to the file. Readable legend text goes in a trace's `"name"`, not here.
+- `-i`, `--input` — `PATH=NAME`, repeat. A Zarr, a GeoJSON (`.geojson` / `.json`) of outlines, or a PNG / JPG logo. `NAME` is a letter or `_`, then letters, digits and `_` (`OBS`, `fc_week1`); it is how the spec refers to the file. Readable legend text goes in a trace's `"name"`, not here. A logo goes in `layout.images` as `source: '@LOGO'` with `xref` / `yref` `'paper'`, small, on a plot of Zarr data.
 - `--spec` — a `.jsonnet` / `.json` file, a recipe name (`map`), or the Jsonnet text itself.
 - `--recipe [NAME]` — list the recipes, or print one's Jsonnet; draws nothing.
-- `--const NAME=VALUE` — a constant: `'@const.NAME'` in a trace's data (a reference point) or a shape or annotation position that changes from run to run (`--const el_nino=0.5`, a date); `std.extVar('const').NAME` in text, such as a title. Numbers or text; repeat.
+- `--const NAME=VALUE` — a constant: `'@const.NAME'` in a trace's data (a reference point; on `y`, `z`, `u`, `v` or `w`, such as a cone's `w` or a bar's label, it repeats for every `x`) or a shape or annotation position that changes from run to run (`--const el_nino=0.5`, a date); `std.extVar('const').NAME` in text, such as a title. Numbers or text; repeat.
 - `--dpi N` — pixel density of PNG, JPG and GIF output. The layout is in CSS pixels at 96 dpi (the default); `192` doubles the pixels at the same layout, `300` is print quality. `layout.width` / `height` set the layout itself.
 - `-o`, `--output` — `.png`, `.jpg`, `.pdf`, `.svg`, `.html`, or `.gif` (plays the spec's `frames`). Repeat to write several.
 - `--dump-spec` — print (`-`) or save (a path) the evaluated spec, `@` strings unresolved, and draw nothing.
@@ -112,7 +112,7 @@ A string that starts with `@` is replaced by the data it names; the whole string
 | `.lon`, `.lat`, `.time`, any coordinate, after a selection | That coordinate of what is left: `@HI.msl.isel(time=0).dropna('station_id').lon` |
 | `.squeeze()`, `.transpose('vertical', 'lon')` | Drop size-1 dims, set dim order (pick every other dim first) |
 | `.lon360()`, `.lon180()` | A field whose window crosses the edge of its longitudes, drawn in one piece. A file stored as -180 to 180 jumps from 180 back to -180 at the dateline, so a Pacific map (170°E to 170°W) would split into two strips at the sides; `.lon360()` relabels the longitudes 0 to 360 and puts the columns in order. A file stored as 0 to 360 does the same at the prime meridian (Africa from 340 to 40); `.lon180()` relabels them -180 to 180. Use it on the field and on its longitudes: `z: '@X.sst.isel(time=0).lon360()'`, `x: '@X.sst.isel(time=0).lon360().lon'`. `inputs.X.bbox` already gives the unbroken window, and `ws.map` / `ws.grid` label a window past 180° as 170°E, 180°, 170°W |
-| `.flat()`, `.flat('lon')`, `.flat('step')` | A 2-D selection as one value per cell, and a dim's coordinate for each value (leads in days): grid cells as scatter points, or every member with its lead for one box per lead |
+| `.flat()`, `.flat('lon')`, `.flat('step')`, `.flat('level')` | A 2-D selection as one value per cell, and a dim's coordinate for each value (leads in days): grid cells as scatter points, or every member with its lead for one box per lead. A coordinate picked with `.isel` / `.sel` repeats for every cell: the pressure level of a 3-D `cone` trace is `z: '@W.u.isel(level=0).flat("level")'`, and its `w` is vertical velocity or, for flat arrows, `--const zero=0` with `w: '@const.zero'` |
 | `.dt.dayofyear`, `.dt.year`, `.dt.month`, `.dt.day`, `.dt.hour`, `.dt.days`, `.dt.strftime('%d %b')` | Time labels (`.dt.days` of a lead time) |
 | `.attrs.units` | A text attribute |
 | `… * 2`, `… / 3 + 4`, `… * const.k` | A marker size in pixels: data + − × ÷ a number or `@const`, only on `marker.size`, `marker.standoff`, `marker.line.width`, `textfont.size` (arrows sized by wind speed, dots by rainfall) |
@@ -124,7 +124,7 @@ A string that starts with `@` is replaced by the data it names; the whole string
 
 Shapes: `z` is 2-D (a lat/lon grid is drawn with rows as latitudes, and needs `x: '@NAME.lon', y: '@NAME.lat'` beside it); `customdata` 1-D or 2-D; everything else one value or 1-D. A trace's `x` and `y` (not a gridded one's) must pair up: the same length, and from two files the same time (or other) values; otherwise it's an error suggesting `merge`. Traces on one `coloraxis` holding different units print a warning. A dim of length 1 (the one time of a period total) is dropped when there are too many; any other leftover dim is an error naming it: pick a value with `isel` / `sel`, or draw one trace per value with a Jsonnet loop (`for m in std.range(0, inputs.ENS.dims.number - 1)`).
 
-References select and label stored values; they never compute. The one exception, a marker size in pixels (the arithmetic row above), changes how big a marker is on screen, not what is drawn. Arithmetic, averages and smoothing come from data skills first, and the error says which: `summarize-dim` (mean, quantiles over members), `aggregate-temporal` (rolling, resampling), `unit-convert`, `difference`, `coarsen` / `downscale`, `clip-region` (masks), `step-to-time` (valid dates), `wind-speed-direction` (speed and direction from u / v). Show a 0–1 field (a probability) as percent with label formats, not `* 100`: `colorbar: {tickformat: '.0%'}`, `hovertemplate: '%{z:.0%}'`, or `ws.classBar(p, format='.0%')`. A mean ± SD band is Plotly stacking: mean − SD from `difference`, then the SD stacked on it twice (`--recipe sd_band`).
+References select and label stored values; they never compute. The one exception, a marker size in pixels (the arithmetic row above), changes how big a marker is on screen, not what is drawn. Arithmetic, averages and smoothing come from data skills first, and the error says which: `summarize-dim` (mean, quantiles over members), `aggregate-temporal` (rolling, resampling), `unit-convert`, `difference`, `coarsen` / `downscale`, `clip-region` (masks to a region), `indicator` (0/1 masks such as significance), `mask` (NaN outside a 0/1 mask or where a reference has no value; to grey cells out but still show them, draw the 0/1 mask as its own trace with 0 transparent), `step-to-time` (valid dates), `wind-speed-direction` (speed and direction from u / v). Show a 0–1 field (a probability) as percent with label formats, not `* 100`: `colorbar: {tickformat: '.0%'}`, `hovertemplate: '%{z:.0%}'`, or `ws.classBar(p, format='.0%')`. A mean ± SD band is Plotly stacking: mean − SD from `difference`, then the SD stacked on it twice (`--recipe sd_band`).
 
 ### `ws.libsonnet`
 `local ws = import 'ws.libsonnet';` gives plain Plotly JSON; change any part with `+`. Imports are found by name in the skill's library (`ws.libsonnet`, `palettes.libsonnet`), its recipes, beside the spec file, and in the working folder, so a palettes file written there (`local mine = import 'my_palettes.libsonnet';`) needs no flag.
