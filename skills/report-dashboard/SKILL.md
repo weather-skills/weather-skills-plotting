@@ -45,6 +45,9 @@ Anything else is removed, keeping its text (`<svg>` and `<math>` go with everyth
 - `<img src="figs/x.html">` names interactive HTML the plot skill wrote; it shows live in a sandboxed frame (default full width × 500 px). Any other `.html` exits 2.
 - Missing or outside files, fake images, and SVGs with scripts, external links or nested SVG images exit 2.
 
+### Templates
+- `${CLAUDE_SKILL_DIR}/templates/decision-brief.html`: an A4 decision brief (bottom-line verdicts, key numbers, recommendations per audience, evidence table, figures, limitations). Copy it, replace every `[BRACKETED]` placeholder, delete the sections you don't need, and pass it as `--html`.
+
 ### Output
 A self-contained page with a built-in stylesheet, carrying the history of its local images and plots and the `--html` text.
 
