@@ -136,9 +136,9 @@ def parse_const(value):
 @weather_skill.argument(
     "--dpi",
     type=float,
-    default=96,
+    default=192,
     help="Pixel density of PNG, JPG and GIF output, in dots per inch. The layout is in CSS "
-    "pixels at 96 dpi (the default); 192 doubles the pixels at the same layout, 300 is print.",
+    "pixels at 96 dpi; 192 (the default) doubles the pixels at the same layout, 300 is print.",
 )
 @weather_skill.argument(
     "--recipe",
