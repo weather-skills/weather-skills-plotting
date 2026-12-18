@@ -163,8 +163,8 @@ local basemapStyles = {
 
   // Base-map lines on panel i, clipped to the padded bbox: Natural Earth (the built-in
   // NE input) and geoBoundaries admin lines (GB). Every layer is on unless switched off
-  // by name. admin is the admin level drawn inside each country: 1, 2 or false;
-  // 'auto' is 1 on maps up to 20° across. Drawn bottom first: admin, rivers, lakes
+  // by name. admin is the admin level drawn inside each country: 1 (or true), 2 or
+  // false; 'auto' is 1 on maps up to 20° across. Drawn bottom first: admin, rivers, lakes
   // (filled, opaque over the data), borders, disputed, coastline.
   // style overrides a layer's Plotly keys: style={borders: {line: {color: 'red'}}}.
   // view='KEN' (an ISO3 code) draws that country's border its own way, from core's
@@ -173,8 +173,8 @@ local basemapStyles = {
           admin='auto', style={}, pad=0.03, view=null)::
     local bbox = $.pad(box, pad);
     local level = if admin == 'auto' then (if std.max(checked(box).e - box.w, box.n - box.s) <= 20 then 1 else false)
-                  else admin;
-    assert std.member([false, 1, 2], level) : "admin is 1, 2, false or 'auto', not %s" % [admin];
+                  else if admin == true then 1 else admin;
+    assert std.member([false, 1, 2], level) : "admin is 1 (or true), 2, false or 'auto', not %s" % [admin];
     local on = {
       admin: level != false, rivers: rivers, lakes: lakes, borders: borders, disputed: disputed,
       coastline: coastline,

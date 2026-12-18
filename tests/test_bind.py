@@ -439,6 +439,12 @@ def test_admin_lines_are_the_lines_between_a_countrys_units(monkeypatch, capsys)
     assert lines.distance(Point(0, 0.5)) > 0.004  # the outline, left to borders / coastline
     assert one("@GB.admin1.clip(2, -1, -1, 3).y", {}).size
 
+    # A unit with a hole outside its shell, as some geoBoundaries units have.
+    broken = shapely.Polygon([(0, 0), (1, 0), (1, 1), (0, 1)], [[(2, 2), (3, 2), (3, 3), (2, 3)]])
+    feats[0]["geometry"] = mapping(broken)
+    lines = shapely.union_all(geo.load_admin_lines(1, 3, -1, -1, 4))
+    assert lines.distance(Point(1, 0.5)) < 1e-9
+
     def offline(level, bbox):
         raise OSError("no network")
 

@@ -65,7 +65,8 @@ def test_basemap_traces_reference_natural_earth():
     assert traces[-1]["x"] == "@NE.coastline_10m.clip(5.3, 32.7, -5.3, 42.3).x"
     assert traces[0]["x"] == "@GB.admin1.clip(5.3, 32.7, -5.3, 42.3).x"
     assert ev(f"ws.basemap({BBOX}, admin=2)")[0]["x"].startswith("@GB.admin2.clip(")
-    with pytest.raises(Exception, match="admin is 1, 2, false or 'auto'"):
+    assert ev(f"ws.basemap({BBOX}, admin=true)")[0]["x"].startswith("@GB.admin1.clip(")
+    with pytest.raises(Exception, match=r"admin is 1 \(or true\), 2, false or 'auto'"):
         ev(f"ws.basemap({BBOX}, admin=3)")
     assert traces[0]["xaxis"] == "x3"
     wide = ev("ws.basemap({n: 40, w: -20, s: -40, e: 60})")

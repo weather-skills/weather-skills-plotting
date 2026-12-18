@@ -185,7 +185,11 @@ def load_admin_lines(level: int, n, w, s, e):
             return []
         by_country = {}
         for feat in features:
-            by_country.setdefault(feat["properties"]["iso3"], []).append(shape(feat["geometry"]))
+            # Some geoBoundaries units are invalid (a hole outside its shell); union_all refuses them.
+            unit = shapely.make_valid(
+                shape(feat["geometry"]), method="structure", keep_collapsed=False
+            )
+            by_country.setdefault(feat["properties"]["iso3"], []).append(unit)
         clip = box(west, s, east, n)
         for units in by_country.values():
             outline = shapely.union_all(units).boundary.buffer(ADMIN_GAP)

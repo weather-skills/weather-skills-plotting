@@ -272,6 +272,12 @@ def on_axis(ref):
     return isinstance(ref, str) and bool(AXIS_REF.match(ref))
 
 
+COLOR_HINT = (
+    ". To colour points one by one, bind a variable and colour it with a coloraxis"
+    " (ws.classBar for classes), or draw one trace per colour"
+)
+
+
 class _Checker:
     def __init__(self, pattern):
         self.pattern = pattern
@@ -287,7 +293,8 @@ class _Checker:
         )
         if bad is not None or value == []:
             shown = json.dumps(bad, ensure_ascii=False)[:60] if bad is not None else "[]"
-            self.problem(path, f"{what} needs an @binding, found {shown}")
+            hint = COLOR_HINT if path.endswith("color") else ""
+            self.problem(path, f"{what} needs an @binding, found {shown}{hint}")
 
     def require_if_list(self, value, path, what):
         if isinstance(value, (list, dict)):
