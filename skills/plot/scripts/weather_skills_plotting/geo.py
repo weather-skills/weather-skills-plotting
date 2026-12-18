@@ -185,8 +185,7 @@ def load_admin_lines(level: int, n, w, s, e):
             return []
         by_country = {}
         for feat in features:
-            # Some geoBoundaries units are invalid (e.g. a hole outside its shell), which
-            # union_all refuses with a GEOS TopologyException.
+            # Some geoBoundaries units are invalid (a hole outside its shell); union_all refuses them.
             unit = shapely.make_valid(
                 shape(feat["geometry"]), method="structure", keep_collapsed=False
             )
