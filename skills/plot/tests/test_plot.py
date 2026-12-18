@@ -584,10 +584,10 @@ def test_dpi_sets_pixel_density(tmp_path, plot_fn):
     spec = "{data: [{type: 'heatmap', x: '@G.lon', y: '@G.lat', z: '@G.precip.isel(time=0)'}], layout: {width: 300, height: 300}}"
     run_skill(plot_fn, "-i", f"{grid}=G", "--spec", spec, "-o", str(tmp_path / "a.png"))
     run_skill(
-        plot_fn, "-i", f"{grid}=G", "--spec", spec, "--dpi", "192", "-o", str(tmp_path / "b.png")
+        plot_fn, "-i", f"{grid}=G", "--spec", spec, "--dpi", "96", "-o", str(tmp_path / "b.png")
     )
-    assert Image.open(tmp_path / "a.png").size == (300, 300)
-    assert Image.open(tmp_path / "b.png").size == (600, 600)
+    assert Image.open(tmp_path / "a.png").size == (600, 600)
+    assert Image.open(tmp_path / "b.png").size == (300, 300)
 
 
 def test_imports_from_the_working_folder(tmp_path, plot_fn, capsys, monkeypatch):
