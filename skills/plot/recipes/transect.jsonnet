@@ -17,13 +17,13 @@ local field = 'specific_humidity';
 // 1000 to 100 hPa. ERA5 stores levels ascending; a file stored from 1000 down takes slice(1000, 100).
 local levels = '.sel(%s=slice(100, 1000))' % lev;
 // Every other level gets arrows; 10 m/s is an arrow 2 * 10 * scale px long.
-local thin = levels + '.isel(%s=slice(None, None, 2))' % lev;
+local thin = levels + '.isel(%s=slice(None, None, 2)).stack(point=["station_id", "%s"])' % [lev, lev];
 local scale = 1.25;
-local speed = '@SW.wind_speed' + thin + '.flat()';
-local from = '@SW.wind_from_direction' + thin + '.flat()';
+local speed = '@SW.wind_speed' + thin;
+local from = '@SW.wind_from_direction' + thin;
 local at = {
   type: 'scatter', mode: 'markers', hoverinfo: 'skip', showlegend: false, cliponaxis: false,
-  x: '@SW.wind_speed' + thin + '.flat("station_id")', y: '@SW.wind_speed' + thin + '.flat("%s")' % lev,
+  x: '@SW.wind_speed' + thin + '.station_id', y: '@SW.wind_speed' + thin + '.%s' % lev,
 };
 {
   data: [

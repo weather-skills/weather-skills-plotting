@@ -37,12 +37,12 @@ METHODS = (
     "sel",
     "dropna",
     "clip",
-    # Reshape: drop size-1 dims, relabel longitudes, set dim order, one value per cell.
+    # Reshape: drop size-1 dims, relabel longitudes, set dim order, join dims into one.
     "squeeze",
     "lon360",
     "lon180",
     "transpose",
-    "flat",
+    "stack",
     # Label: time as text, after .dt.
     "strftime",
     # Display limit: one number from the whole array, only on LIMIT_KEYS.
@@ -56,7 +56,7 @@ METHODS = (
 LIMIT_KEYS = frozenset({"zmin", "zmax", "zmid", "cmin", "cmax", "cmid", "range", "tickvals"})
 
 # Keys that are sizes in pixels, the only ones whose reference may take arithmetic: data
-# + - * / a number or @const ('@W.wind_speed.flat() * 3' is 3 px per unit, as Plotly's
+# + - * / a number or @const ('@W.wind_speed.stack(point=["lat", "lon"]) * 3' is 3 px per unit, as Plotly's
 # sizeref scales marker.size). It sets how big a marker is on screen, not what is drawn.
 SCALED_KEYS = ("marker.size", "marker.standoff", "marker.line.width", "textfont.size")
 
@@ -270,24 +270,15 @@ def _method(base, name, args, kwargs, ref):
                 ".isel(dim=…) / .sel(dim=…) before .transpose()"
             )
         return da.transpose(*order)
-    if name == "flat":
-        # A 2-D selection as one value per cell (a lat/lon grid row by row), and with a dim
-        # named, that dim's coordinate for each value: grid cells as points, or members
-        # with their lead for one box per lead. A coordinate picked with .isel / .sel (a
-        # pressure level) repeats for every value.
-        if da.ndim != 2:
-            raise UsageError(f"{ref}: .flat() needs two dims; dims are {list(da.dims)}")
-        lat, lon = cf_dim(da, "latitude"), cf_dim(da, "longitude")
-        grid = da.transpose(lat, lon) if set(da.dims) == {lat, lon} else da
-        if not args:
-            return np.asarray(grid.values).ravel()
-        picked = args[0] in da.coords and da[args[0]].ndim == 0
-        which = args[0] if picked else _dim(da, args[0], ref)
-        values = np.asarray(grid[which].broadcast_like(grid).transpose(*grid.dims).values).ravel()
-        if values.dtype.kind == "m":
-            # A lead time, in days.
-            values = values / np.timedelta64(1, "D")
-        return values
+    if name == "stack":
+        # xarray's stack: the dims listed become one dim, in that order (grid cells as points).
+        if args or len(kwargs) != 1 or not isinstance(next(iter(kwargs.values())), list):
+            raise UsageError(
+                f"{ref}: .stack() takes one new dim and the dims it joins, "
+                "e.g. .stack(point=['lat', 'lon'])"
+            )
+        ((new, dims),) = kwargs.items()
+        return da.stack({new: [_dim(da, d, ref) for d in dims]})
     if name in ("min", "max", "quantile"):
         if kwargs or (name != "quantile" and args) or (name == "quantile" and len(args) != 1):
             raise UsageError(
@@ -561,7 +552,9 @@ def to_json_value(value, path: str, ref: str):
             lat, lon = cf_dim(da, "latitude"), cf_dim(da, "longitude")
             if da.ndim == 2 and set(da.dims) == {lat, lon}:
                 da = da.transpose(lat, lon)
-        if key == "z" and da.ndim < 2:
+        # A stacked dim (.stack) is points, as a cone's or a scatter3d's z.
+        stacked = da.ndim == 1 and getattr(da.indexes.get(da.dims[0]), "nlevels", 1) > 1
+        if key == "z" and da.ndim < 2 and not stacked:
             raise UsageError(
                 f"{path} = {ref} has dims {list(da.dims)}; z needs a 2-D grid, so keep two dims "
                 "(lat and lon, or e.g. vertical and lon) and pick only the others"

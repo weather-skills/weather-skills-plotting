@@ -65,7 +65,7 @@ against a fixed table; nothing is `eval`'d. Each method has one job:
 | Job | Methods |
 | --- | --- |
 | Select | `isel`, `sel` (with `method="nearest"`), `slice()`, `dropna` (drop all-NaN entries along a dim), `NE…clip(n, w, s, e)` |
-| Reshape | `squeeze`, `transpose`, `flat` (a 2-D selection as one value per cell), `lon360` / `lon180` (a field across the dateline or prime meridian in one piece) |
+| Reshape | `squeeze`, `transpose`, `stack` (dims joined into one, as xarray's: a grid as one value per cell), `lon360` / `lon180` (a field across the dateline or prime meridian in one piece) |
 | Label | `.dt.<part>`, `.dt.strftime`, `.attrs.<name>` |
 | Display limit | `min`, `max`, `quantile`: whole array only, and only in `zmin`, `zmax`, `zmid`, `cmin`, `cmax`, `cmid`, an axis `range` or `tickvals` |
 | Pixel size | data `+ − × ÷` a number or `@const`, only in `marker.size`, `marker.standoff`, `marker.line.width`, `textfont.size` (`SCALED_KEYS`): how big a marker is on screen (arrows by wind speed, dots by rainfall), as Plotly's `sizeref` scales `marker.size` |
