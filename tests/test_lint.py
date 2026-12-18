@@ -289,6 +289,16 @@ def test_error_lists_every_problem():
     )
 
 
+def test_per_point_colour_list_says_how_to_colour_bars():
+    with pytest.raises(UnboundDataError) as caught:
+        check_bindings(
+            '{"data": [{"type": "bar", "x": "@t", "y": "@v", "marker": {"color": ["#2166ac", "#b2182b"]}}]}'
+        )
+    message = str(caught.value)
+    assert "'marker.color' given per point needs an @binding, found \"#2166ac\"" in message
+    assert "one trace per colour" in message
+
+
 def test_custom_binding_pattern():
     fig = {"data": [{"type": "scatter", "x": "$t", "y": "$v"}]}
     check_bindings(fig, pattern=re.compile(r"^\$\w+$"))
